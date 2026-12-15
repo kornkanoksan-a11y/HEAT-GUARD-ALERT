@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>HEAT GUARD 3D v2</title>
+<meta name="claude:search" content="ภาพจำลอง 3 มิติของลานกองไม้สับทรงกรวยสูง 15 เมตร พร้อมโพรบเทอร์โมคัปเปิล Type K 11 จุด กล้องอินฟราเรดบนคานสายพาน ไซเรนมีเสียง และสายพานลำเลียงไปหม้อต้มเยื่อ ซูมและหมุนได้ คล้าย digital twin ของโรงงานกระดาษ.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#0f1720;--panel:rgba(250,251,252,.93);--text:#1b2430;--muted:#5b6675;--line:#d5dbe3;--ok:#1f9d63;--warn:#d98a00;--bad:#d6382c;--accent:#0e7490;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--panel:rgba(20,28,38,.92);--text:#e8edf3;--muted:#9aa7b6;--line:#2c3947}}
+:root[data-theme="dark"]{--panel:rgba(20,28,38,.92);--text:#e8edf3;--muted:#9aa7b6;--line:#2c3947}
+html,body{height:100%;margin:0;background:var(--bg);font-family:'Sarabun',sans-serif;color:var(--text);overflow:hidden}
+canvas{position:fixed;inset:0;display:block;touch-action:none}
+.panel{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45}
+#head{left:12px;top:calc(12px + env(safe-area-inset-top,0px));max-width:300px}
+#head h1{margin:0 0 2px;font-size:18px}#head p{margin:0;color:var(--muted);font-size:12.5px}
+#read{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px}
+.badge{padding:2px 10px;border-radius:99px;color:#fff;font-weight:600;background:var(--ok)}.badge.w{background:var(--warn)}.badge.b{background:var(--bad)}
+#ctrl{left:12px;top:60%;transform-origin:top left;width:290px;z-index:5}
+#grip{cursor:grab;touch-action:none;text-align:center;color:var(--muted);font-size:12px;margin:-4px 0 6px;padding:2px;border-bottom:1px dashed var(--line);user-select:none}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;background:var(--bad);color:#fff}
+button.s{background:transparent;color:var(--text);border:1px solid var(--line);padding:5px 10px;font-weight:400;font-size:13px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+select{font:inherit;font-size:13px;background:transparent;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:3px}
+label{font-size:13px;display:flex;gap:4px;align-items:center}
+#side{right:12px;top:calc(12px + env(safe-area-inset-top,0px));width:250px;max-height:calc(100% - 24px);overflow-y:auto}
+#steps{margin:0;padding:0;list-style:none}
+#steps li{padding:5px 8px;border-radius:6px;color:var(--muted);border-left:4px solid var(--line);margin-bottom:4px;font-size:12.5px}
+#steps li.on{color:var(--text);border-left-color:var(--bad);background:rgba(214,56,44,.1)}#steps li.on.w{border-left-color:var(--warn);background:rgba(217,138,0,.12)}
+#steps b{display:block;font-size:13px}
+#phone{margin-top:8px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#b9d3c0;color:#1b2430}
+#phone .bar{background:#06c755;color:#fff;font-weight:700;padding:5px 10px;font-size:13px}
+#phone .msg{padding:8px;min-height:50px}.bub{background:#fff;border-radius:12px;padding:8px;font-size:12.5px}
+.bub canvas{position:static;width:100%;height:auto;border-radius:6px;margin-top:6px}
+@media(max-width:760px){#side{width:180px}#head{max-width:190px}}
+</style>
+</head>
+<body>
+<div id="head" class="panel"><h1>HEAT GUARD: ลานกองไม้สับ</h1><p>กองสูง 15 ม. 1 หน่วยในภาพ = 1 เมตร ลากหมุน ล้อเมาส์หรือบีบนิ้วเพื่อซูม</p>
+<div id="read"><span class="badge" id="badge">ปกติ</span><span id="temps"></span></div><p id="conn" style="margin-top:6px"></p></div>
+<div id="side" class="panel"><ol id="steps">
+<li id="s1"><b>1 ตรวจจับ</b>โพรบ MI Type K 11 จุดในกอง และกล้อง IR 2 ตัวบนคาน</li>
+<li id="s2"><b>2 ประมวลผล</b>เกตเวย์เทียบเกณฑ์ 70°C / 80°C</li>
+<li id="s3"><b>3 เตือนที่หน้างาน</b>ไซเรนมีเสียงและไฟหมุน</li>
+<li id="s4"><b>4 แจ้ง LINE OA</b>ส่งข้อความพร้อมภาพความร้อน</li>
+<li id="s5"><b>5 ระงับเหตุ</b>เจ้าหน้าที่ตรวจสอบและเข้าควบคุม</li></ol>
+<div id="phone"><div class="bar">LINE OA: HEAT GUARD</div><div class="msg" id="msg"><div class="bub">ระบบทำงานปกติ</div></div></div></div>
+<div id="ctrl" class="panel"><div id="grip">⠿ ลากตรงนี้เพื่อย้ายแผงปุ่ม</div>
+<div class="row"><button id="go">จำลองเหตุความร้อนสะสม</button><button id="rs" class="s">เริ่มใหม่</button></div>
+<div class="row"><label>จุดเริ่มร้อน <select id="hot"></select></label></div>
+<div class="row"><button class="s" id="v1">ภาพรวม</button><button class="s" id="v2">ซูมที่กอง</button><button class="s" id="v3">ดูโพรบ</button><button class="s" id="v4">มุมกล้อง IR-A</button><button class="s" id="v5">มุมกล้อง IR-B</button></div>
+<div class="row"><label><input type="checkbox" id="seeth" checked>มองทะลุกอง</label><label><input type="checkbox" id="snd" checked>เสียงไซเรน</label></div>
+<div class="row"><label>ขนาดแผงนี้ <input type="range" id="sz" min=".7" max="1.8" step=".1" value="1"></label></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),$=id=>document.getElementById(id),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0f1720);scene.fog=new THREE.Fog(0x0f1720,160,420);
+const cam=new THREE.PerspectiveCamera(48,1,.1,800);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));document.body.prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xbfd4ff,0x3a2a1a,.85));
+const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(40,80,30);scene.add(sun);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c},o));
+const gnd=new THREE.Mesh(new THREE.PlaneGeometry(500,500),M(0x2a323b));gnd.rotation.x=-Math.PI/2;scene.add(gnd);
+const grid=new THREE.GridHelper(500,100,0x3a4650,0x2f3a44);grid.position.y=.03;scene.add(grid);
+function beam(a,b,w,h,c){const L=a.distanceTo(b),m=new THREE.Mesh(new THREE.BoxGeometry(L,h,w),M(c));m.position.addVectors(a,b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(V(1,0,0),b.clone().sub(a).normalize());scene.add(m);return m}
+function rod(a,b,r,c){const L=a.distanceTo(b),o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,10),M(c,{metalness:.5,roughness:.4}));o.position.addVectors(a,b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize());scene.add(o);return o}
+function label(t,bg,pos,sc,w=340,h=80){const c=document.createElement('canvas');c.width=w;c.height=h;const tex=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,transparent:true}));s.scale.set(sc,sc*h/w,1);s.position.copy(pos);s.renderOrder=10;scene.add(s);
+const o={set(t,bg){const x=c.getContext('2d');x.clearRect(0,0,w,h);x.fillStyle=bg;x.beginPath();x.roundRect(4,4,w-8,h-8,16);x.fill();x.fillStyle='#fff';x.font='700 30px Sarabun,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,w/2,h/2+2);tex.needsUpdate=true}};o.set(t,bg);return o}
+/* กองไม้สับทรงกรวย สูง 15 ม. ฐานรัศมี 20 ม. */
+const pg=new THREE.ConeGeometry(20,15,72,10,true);pg.translate(0,7.5,0);const pp=pg.attributes.position;
+for(let i=0;i<pp.count;i++){const x=pp.getX(i),y=pp.getY(i),z=pp.getZ(i);if(y>.1&&y<14.9){const k=1+.03*Math.sin(x*.7+z*.5)*Math.cos(z*.6-y*.4);pp.setXYZ(i,x*k,y,z*k)}}
+pg.computeVertexNormals();
+const pileM=M(0xc9965a,{flatShading:true,roughness:1,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false});
+scene.add(new THREE.Mesh(pg,pileM));
+const yS=(x,z)=>Math.max(15*(1-Math.hypot(x,z)/20),0);
+/* โครงสายพานเติมไม้ (portal ข้ามกอง) */
+const steel=0x7f8b98;
+[-12,12].forEach(x=>{[-23,23].forEach(z=>rod(V(x,0,z),V(x,22,z),.45,steel));beam(V(x,22,-23),V(x,22,23),1.2,1.2,steel);rod(V(x,0,-23),V(x,20,-4),.22,steel);rod(V(x,0,23),V(x,20,4),.22,steel)});
+beam(V(-14,23.4,0),V(14,23.4,0),3,1,0x3b4450);
+beam(V(-14,23.4,0),V(-58,3,0),3,1,0x3b4450);
+const chute=new THREE.Mesh(new THREE.ConeGeometry(2.2,3,16),M(0x6a7480));chute.rotation.x=Math.PI;chute.position.set(0,21.4,0);scene.add(chute);
+label('สายพานเติมไม้สับ','#44546a',V(-38,17,5),13);label('ปล่องเติมไม้','#44546a',V(0,28,0),11);
+const chips=[...Array(28)].map(()=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.4,.3,.4),M(0xd9a766));scene.add(m);return m});
+/* สายพานดึงไม้ใต้กองไปหม้อต้มเยื่อ */
+const d=V(.894,0,-.447),P=[d.clone().multiplyScalar(3).setY(.7),d.clone().multiplyScalar(50).setY(.7),d.clone().multiplyScalar(62).setY(17)];
+beam(P[0],P[1],3,.7,0x3b4450);beam(P[1],P[2],3,.7,0x3b4450);
+const dg=d.clone().multiplyScalar(68);const dig=new THREE.Mesh(new THREE.CylinderGeometry(6,6,22,32),M(0x6f8a9a,{metalness:.4,roughness:.5}));dig.position.set(dg.x,11,dg.z);scene.add(dig);
+const dome=new THREE.Mesh(new THREE.SphereGeometry(6,32,12,0,Math.PI*2,0,Math.PI/2),M(0x6f8a9a,{metalness:.4}));dome.position.set(dg.x,22,dg.z);scene.add(dome);
+label('หม้อต้มเยื่อ (Digester)','#2e6f8e',V(dg.x,31,dg.z),15);label('สายพานดึงไม้ไปต้มเยื่อ','#44546a',V(d.x*30,6,d.z*30),13);
+const bc=[...Array(26)].map(()=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.7,.5,.7),M(0xd9a766));scene.add(m);return m});
+const L1=P[0].distanceTo(P[1]),L2=P[1].distanceTo(P[2]);
+/* เกตเวย์ ไซเรน */
+const gw=V(-34,2,18);const gbox=new THREE.Mesh(new THREE.BoxGeometry(3,4,2),M(0x2e7d9a));gbox.position.copy(gw);scene.add(gbox);
+const led=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),M(0x2cff8a,{emissive:0x2cff8a,emissiveIntensity:1}));led.position.set(-32.6,3.3,19.05);scene.add(led);
+label('เกตเวย์ประมวลผล','#2e7d9a',V(-34,7,18),11);
+const sPos=V(32,10.5,16);rod(V(32,0,16),V(32,10,16),.3,0x8a96a3);
+const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,1.2,16),M(0x552222));beacon.position.copy(sPos);scene.add(beacon);
+const bl=new THREE.PointLight(0xff2a1a,0,80);bl.position.copy(sPos);scene.add(bl);label('ไซเรน + ไฟหมุน','#8a2a2a',V(32,15,16),11);
+const cloudP=V(-40,38,-6),lineP=V(-6,46,-26),offP=V(30,40,-12);
+label('Cloud วิเคราะห์ข้อมูล','#44546a',cloudP,14);label('LINE OA','#06c755',lineP,11);label('เจ้าหน้าที่ (มือถือ)','#3a4a63',offP,13);
+/* กล้อง IR ติดบนคานของ portal (ไม่ติดที่ปล่อง) */
+const irs=[];
+function addIR(id,pos,tgt,col,hex){const g=new THREE.Group();g.position.copy(pos);g.add(new THREE.Mesh(new THREE.BoxGeometry(1.4,1.1,2),M(0x2d3a48)));
+const ln=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.5,16),M(col,{emissive:col,emissiveIntensity:.8}));ln.rotation.x=Math.PI/2;ln.position.z=1.2;g.add(ln);
+const dd=pos.distanceTo(tgt),cm=new THREE.ConeGeometry(11,dd,32,1,true);cm.translate(0,-dd/2,0);
+const cn=new THREE.Mesh(cm,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.1,side:THREE.DoubleSide,depthWrite:false}));cn.rotation.x=-Math.PI/2;g.add(cn);g.lookAt(tgt);scene.add(g);
+rod(V(pos.x,22,pos.z),V(pos.x,21.6,pos.z),.5,steel);
+irs.push({id,pos,tgt,col,hex,T:34,lb:label(id+' 34°C',hex,V(pos.x,26.5,pos.z),11)})}
+addIR('IR-A',V(-12,21,8),V(-3,8,2),0x40c8ff,'#0e7490');
+addIR('IR-B',V(12,21,-8),V(3,8,-2),0xb48cff,'#6d4fd6');
+/* โพรบ MI Thermocouple Type K: เดินสายจากใต้กอง */
+const COL=[['C','กลาง',0,0,[3,6,9]],['L','ซ้าย',-6.5,0,[4,8]],['R','ขวา',6.5,0,[4,8]],['F','หน้า',0,6.5,[4,8]],['B','หลัง',0,-6.5,[4,8]]];
+const probes=[],routes=[],gwTop=V(-34,4.1,18);
+function route(a,b,min,col,phys){let l=null;if(phys)l=beam(a,b,.35,.35,0x3f6b86);else{l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),new THREE.LineBasicMaterial({color:0x3f6b86}));scene.add(l)}
+const pk=[0,1].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.7,10,8),new THREE.MeshBasicMaterial({color:col}));scene.add(m);return m});routes.push({a,b,min,l,pk,phys})}
+COL.forEach(([k,n,x,z,hs])=>{rod(V(x,.3,z),V(x,Math.max(...hs)+.8,z),.16,0xd0d6dd);
+const jb=new THREE.Mesh(new THREE.BoxGeometry(1.2,.8,1.2),M(0x2d3a48));jb.position.set(x,.4,z);scene.add(jb);
+hs.forEach(h=>{const tip=new THREE.Mesh(new THREE.SphereGeometry(.5,16,12),M(0x1f9d63,{emissive:0x1f9d63,emissiveIntensity:.8}));tip.position.set(x,h,z);scene.add(tip);
+probes.push({id:k+h,name:n+' '+h+' ม.',pos:V(x,h,z),tip,lb:label(k+h+' 36°',"#1f9d63",V(x,h+1.5,z),5,200,64)})});
+route(V(x,.3,z),V(gw.x,.3,gw.z),0,0x40c8ff,true)});
+irs.forEach(c=>route(c.pos,gwTop,0,c.col,false));
+route(gwTop,cloudP,1,0xffc247,false);route(cloudP,lineP,1,0x06c755,false);route(lineP,offP,1,0x06c755,false);route(gwTop,sPos,2,0xff4a3a,false);
+label('โพรบ MI Type K (สายเดินจากใต้กอง)','#2d5d73',V(-22,2.2,8),13);
+const hotSel=$('hot');probes.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=p.id+' '+p.name;hotSel.appendChild(o)});hotSel.value=probes.findIndex(p=>p.id=='R8');
+/* ไฟ ควัน */
+function glowTex(){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,240,160,1)');g.addColorStop(.35,'rgba(255,120,30,.7)');g.addColorStop(1,'rgba(255,40,0,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)}
+const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex(),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0}));scene.add(glow);
+const surf=new THREE.Sprite(glow.material.clone());scene.add(surf);
+const flame=new THREE.Mesh(new THREE.ConeGeometry(1.3,4,10),new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.85}));flame.visible=false;scene.add(flame);
+const smoke=[...Array(12)].map((_,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,10,8),new THREE.MeshBasicMaterial({color:0x8a8f96,transparent:true,opacity:0,depthWrite:false}));m.userData.o=i/12;scene.add(m);return m});
+let HP=probes[hotSel.value].pos,SP=V(0,0,0);
+function setHot(){HP=probes[+hotSel.value].pos;SP=V(HP.x,yS(HP.x,HP.z)+.3,HP.z);glow.position.copy(HP);surf.position.copy(SP);flame.position.set(SP.x,SP.y+1.8,SP.z)}
+hotSel.onchange=setHot;setHot();
+function thermal(T,id){const c=document.createElement('canvas');c.width=220;c.height=120;const x=c.getContext('2d');x.fillStyle='#1b1040';x.fillRect(0,0,220,120);
+const b=x.createLinearGradient(0,120,0,30);b.addColorStop(0,'#4a1a6b');b.addColorStop(1,'#a3306b');x.fillStyle=b;x.beginPath();x.moveTo(10,120);x.lineTo(110,20);x.lineTo(210,120);x.fill();
+const r=16+Math.max(T-36,0)*.6,g=x.createRadialGradient(125,70,0,125,70,r);g.addColorStop(0,'#fff6b0');g.addColorStop(.35,'#ffb020');g.addColorStop(.7,'#ff3d1a');g.addColorStop(1,'rgba(160,30,90,0)');x.fillStyle=g;x.fillRect(0,0,220,120);
+x.fillStyle='#fff';x.font='700 13px Sarabun,sans-serif';x.fillText('จุด '+id+' สูงสุด '+Math.round(T)+'°C',8,16);return c}
+/* เสียงไซเรน */
+let AC,osc,gain;
+function audioInit(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();osc=AC.createOscillator();gain=AC.createGain();osc.type='sawtooth';osc.frequency.value=800;gain.gain.value=0;osc.connect(gain);gain.connect(AC.destination);osc.start()}catch(e){AC=null}}
+function sirenOn(on){if(!AC)return;AC.resume();gain.gain.setTargetAtTime(on&&$('snd').checked?.1:0,AC.currentTime,.05)}
+/* สถานะ */
+let t=0,running=false,stage=0,lastStage=-1,acc=0;
+function setStage(s,id,nm,T){const bd=$('badge');bd.textContent=['ปกติ','เฝ้าระวัง','ฉุกเฉิน'][s];bd.className='badge'+(s==1?' w':s==2?' b':'');
+const on=[[1],[1,2,4],[1,2,3,4,5]][s];for(let i=1;i<=5;i++)$('s'+i).className=on.includes(i)?'on'+(s==1?' w':''):'';
+const m=$('msg');if(s==0)m.innerHTML='<div class="bub">ระบบทำงานปกติ</div>';
+else if(s==1)m.innerHTML='<div class="bub">⚠️ <b>เฝ้าระวัง</b><br>จุด '+id+' ('+nm+') เกิน 70°C</div>';
+else m.innerHTML='<div class="bub">🔥 <b>แจ้งเตือนฉุกเฉิน</b><br>จุด '+id+' ('+nm+') เกิน 80°C พบความร้อนสูงและมีควัน<span id="th"></span></div>';sirenOn(s==2)}
+function tick(dt){
+if(running)t+=dt;
+const e=Math.min(t/10,1),rise=t>0?e*e*(3-2*e):0;
+const T=probes.map(p=>36+rise*92*Math.exp(-p.pos.distanceTo(HP)/7)+Math.sin(t*3+p.pos.y)*.3);
+let mi=0;T.forEach((v,i)=>{if(v>T[mi])mi=i});const mx=T[mi],hp=probes[mi];irs.forEach(c=>c.T=34+rise*62*Math.exp(-SP.distanceTo(c.tgt)/16));
+stage=mx>=80?2:mx>=70?1:0;
+if(running&&t<12){sendObj(payload(T),stage!==sentStage);sentStage=stage}
+probes.forEach((p,i)=>{const col=T[i]>=80?'#d6382c':T[i]>=70?'#d98a00':'#1f9d63';p.tip.material.color.set(col);p.tip.material.emissive.set(col);p.pend=[p.id+' '+Math.round(T[i])+'°',col]});
+$('temps').textContent='สูงสุด '+hp.id+' '+Math.round(mx)+'°C · ผิว IR-A '+Math.round(irs[0].T)+'°C · IR-B '+Math.round(irs[1].T)+'°C';
+if(stage!==lastStage){setStage(stage,hp.id,hp.name,mx);lastStage=stage}
+acc+=dt;if(acc>.25){acc=0;probes.forEach(p=>p.lb.set(...p.pend));irs.forEach(c=>c.lb.set(c.id+' '+Math.round(c.T)+'°C',c.T>=70?'#d6382c':c.hex));if(stage==2){const h=$('th');if(h){h.innerHTML='';h.appendChild(thermal(mx,hp.id))}}}
+glow.material.opacity=Math.min(rise*1.2,1);glow.scale.setScalar(2+rise*9);surf.material.opacity=Math.max(rise-.3,0)*1.2;surf.scale.setScalar(2+rise*8);
+flame.visible=mx>=105;flame.scale.set(1,1+Math.sin(t*18)*.2,1);
+smoke.forEach(s=>{s.userData.o=(s.userData.o+dt*.12)%1;const o=s.userData.o;s.position.set(SP.x+o*5,SP.y+1+o*14,SP.z+Math.sin(o*6+s.id)*1.2);s.scale.setScalar(1+o*4);s.material.opacity=stage==2?(1-o)*.45:0});
+const blink=stage==2?(Math.sin(t*14)>0?1:0):0;beacon.material.emissive.set(blink?0xff2a1a:0x000000);beacon.material.color.set(blink?0xff5544:0x552222);bl.intensity=blink*4;
+if(AC&&stage==2)osc.frequency.value=850+300*Math.sin(performance.now()/1000*7);
+led.material.color.set(stage==2?0xff3a2a:stage==1?0xffc247:0x2cff8a);
+const now=performance.now()/1000;
+chips.forEach((m,i)=>{const u=(now*.7+i/28)%1;m.position.set(Math.sin(i*2.3)*1.1,20.5-5.2*u,Math.cos(i*1.7)*1.1);m.rotation.set(u*6,i,u*4)});
+bc.forEach((m,i)=>{const s=(now*3+i*(L1+L2)/26)%(L1+L2);if(s<L1)m.position.lerpVectors(P[0],P[1],s/L1);else m.position.lerpVectors(P[1],P[2],(s-L1)/L2);m.position.y+=.6});
+routes.forEach(r=>{const live=stage>=r.min;if(r.min>0&&!r.phys)r.l.material.color.set(live?(stage==2?0xff6a5a:0xffc247):0x3f6b86);
+r.pk.forEach((m,i)=>{m.visible=live;if(live){const u=(now*(r.min?.35:.15)+i*.5)%1;m.position.lerpVectors(r.a,r.b,u)}})});
+}
+/* เชื่อม Apps Script */
+const WEBAPP_URL='https://script.google.com/macros/s/AKfycbwBKVkNsfeSGE3MMejLwCHXKWFOmIOP7joTVRl5-DFvcE-O5njgfbpNShNrfD57QKru/exec';
+const LIVE=/^https:\/\/script\.google\.com\//.test(WEBAPP_URL);
+$('conn').textContent=LIVE?'เชื่อมต่อ Apps Script แล้ว: เมื่อสถานะเปลี่ยนจะส่ง LINE จริง':'ยังไม่ได้ใส่ลิงก์ Apps Script: เป็นภาพจำลองในหน้านี้เท่านั้น';
+let lastSent=0,sentStage=-1;
+function sendObj(o,force){if(!LIVE)return;const n=Date.now();if(!force&&n-lastSent<3000)return;lastSent=n;
+ fetch(WEBAPP_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(o)}).catch(()=>{})}
+function payload(T){const o={};probes.forEach((p,i)=>o[p.id]=T[i]);o.irA=irs[0].T;o.irB=irs[1].T;return o}
+/* กล้อง: หมุน ซูม บีบนิ้ว */
+let th=.9,ph=1.05,rad=100,trad=100;const ctr=V(8,10,-4),tctr=V(8,10,-4),MINR=5,MAXR=260;
+function place(){rad+=(trad-rad)*.15;ctr.lerp(tctr,.15);cam.position.set(ctr.x+rad*Math.sin(ph)*Math.sin(th),ctr.y+rad*Math.cos(ph),ctr.z+rad*Math.sin(ph)*Math.cos(th));cam.lookAt(ctr)}
+const ptr=new Map();let pd=0;const cv=renderer.domElement;
+cv.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);pd=0});
+cv.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;const o=ptr.get(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);
+if(ptr.size==1){th-=(e.clientX-o[0])*.006;ph=clamp(ph-(e.clientY-o[1])*.006,.1,1.52)}
+else if(ptr.size==2){const [a,b]=[...ptr.values()],dd=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)trad=clamp(trad*pd/dd,MINR,MAXR);pd=dd}});
+const up=e=>{ptr.delete(e.pointerId);pd=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();trad=clamp(trad*Math.exp(e.deltaY*.0015),MINR,MAXR)},{passive:false});
+function view(r,x,y,z,p){trad=r;tctr.set(x,y,z);if(p)ph=p}
+$('v1').onclick=()=>view(100,8,10,-4,1.05);$('v2').onclick=()=>view(38,0,8,0,1.1);$('v3').onclick=()=>view(16,0,6,0,1.2);function camView(c){const v=c.pos.clone().sub(c.tgt),r=v.length();trad=r+3;tctr.copy(c.tgt);ph=clamp(Math.acos(v.y/r),.1,1.52);th=Math.atan2(v.x,v.z)}
+$('v4').onclick=()=>camView(irs[0]);$('v5').onclick=()=>camView(irs[1]);
+function size(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();clampCtrl()}
+/* แผงปุ่ม: ลากย้าย ปรับขนาด */
+const ct=$('ctrl');
+function clampCtrl(){const r=ct.getBoundingClientRect(),x=parseFloat(ct.style.left)||12,y=parseFloat(ct.style.top)||12;ct.style.left=clamp(x,0,Math.max(0,innerWidth-r.width))+'px';ct.style.top=clamp(y,0,Math.max(0,innerHeight-r.height))+'px'}
+ct.style.left='12px';ct.style.top=Math.max(110,innerHeight-ct.offsetHeight-16)+'px';
+$('grip').onpointerdown=e=>{const r=ct.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
+const mv=ev=>{ct.style.left=(ev.clientX-dx)+'px';ct.style.top=(ev.clientY-dy)+'px'};const end=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',end);clampCtrl()};
+addEventListener('pointermove',mv);addEventListener('pointerup',end);e.preventDefault()};
+$('sz').oninput=e=>{ct.style.transform='scale('+e.target.value+')';clampCtrl()};
+$('seeth').onchange=e=>{pileM.opacity=e.target.checked?.5:1;pileM.depthWrite=!e.target.checked;pileM.needsUpdate=true};$('seeth').onchange({target:$('seeth')});
+$('snd').onchange=()=>sirenOn(stage==2);
+$('go').onclick=()=>{audioInit();if(AC)AC.resume();running=true};
+$('rs').onclick=()=>{running=false;t=0;lastStage=-1;sentStage=-1;sirenOn(false);sendObj(payload(probes.map(()=>38)),true)};
+addEventListener('resize',size);size();
+const clk=new THREE.Clock();
+(function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.1);if(!ptr.size&&!running&&t==0)th+=dt*.04;tick(dt);place();renderer.render(scene,cam)})();
+</script>
+</body>
+</html>
